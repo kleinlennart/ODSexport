@@ -15,6 +15,7 @@ from dlx import DB
 from dlx.marc import AuthSet, BibSet, Query, QueryDocument, Condition
 from dlx.file import File, Identifier
 from .decorate import add_856, elem_856
+from urllib.parse import unquote
 #import datetime
 import json
 #import datetime
@@ -97,6 +98,8 @@ def users():
 
 @app.route('/pdf/<path:path>')
 def show_pdf(path):
+    # URL-decode the path to handle special characters like brackets, parentheses, and spaces
+    path = unquote(path)
     xfile = File.latest_by_identifier_language(Identifier('symbol', path), 'EN')
     print(xfile.uri)
     return(render_template('test1.html', symbol=path,uri='http://'+xfile.uri))
@@ -1029,6 +1032,17 @@ def get_pdf():
 
 
 
+# Sample symbols containing each separator:
+
+# forward_slash            : S/RES/2801 (2025)
+# opening_parenthesis      : S/RES/2801 (2025)
+# closing_parenthesis      : S/RES/2801 (2025)
+# opening_bracket          : A/RES/79/259[B]
+# closing_bracket          : A/RES/79/259[B]
+# hyphen                   : A/RES/ES-10/27
+# period                   : A/HRC/RES/27/R.1
+# space                    : S/RES/2801 (2025)
+
         # Supported languages (ordered for display)
 LANGUAGES = {
     'ar': 'العربية',
@@ -1043,6 +1057,8 @@ LANGUAGESList =['DE', 'AR', 'FR', 'ES', 'RU', 'ZH', 'EN']
 #@app.route("/document1/<path:symbol>")
 @app.route("/<lang>/<path:symbol>")
 def show_document1(symbol, lang=None):
+    # URL-decode the symbol to handle special characters like brackets
+    symbol = unquote(symbol)
     lang=lang.upper()
     print(symbol)
     cln = Collation(locale='en', strength=2)
@@ -1075,6 +1091,8 @@ def show_document1(symbol, lang=None):
 @app.route("/document2/<path:symbol>")
 #@app.route("/document1/<path:lang>/<path:symbol>/")
 def show_document2(symbol, lang=None):
+    # URL-decode the symbol to handle special characters like brackets
+    symbol = unquote(symbol)
     print(symbol)
     docs = filesColl.find({"identifiers.value": symbol})
     languages = [''.join(doc.get("languages")) for doc in docs]

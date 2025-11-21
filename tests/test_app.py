@@ -1,5 +1,6 @@
 import pytest
 from app.app import app
+from urllib.parse import unquote, quote
 
 
 @pytest.fixture
@@ -163,3 +164,50 @@ def test_ds_A_C_4_SR_1139_245__a_contains_15th_session_4th_committee():
             found = False
         assert found, f'No "245__a" key with expected value found in response JSON'
 
+
+def test_url_encoding_decoding_special_characters():
+    """
+    Test that urllib.parse.unquote correctly handles all special characters
+    found in UN document symbols.
+    """
+    # Test individual characters
+    chars = ["/", "(", ")", "[", "]", "-", ".", " "]
+    for char in chars:
+        encoded = quote(char, safe='')
+        decoded = unquote(encoded)
+        assert decoded == char, f"Character '{char}' failed: encoded='{encoded}', decoded='{decoded}'"
+
+
+def test_url_encoding_real_un_document_symbols():
+    """
+    Test that real UN document symbols with special separators can be properly
+    encoded and decoded for use in URL paths.
+    
+    These symbols contain:
+    - forward slash (/)
+    - parentheses ()
+    - brackets []
+    - hyphen (-)
+    - period (.)
+    - space ( )
+    """
+    test_cases = [
+        ("forward_slash", "S/RES/2801 (2025)"),
+        ("opening_parenthesis", "S/RES/2801 (2025)"),
+        ("closing_parenthesis", "S/RES/2801 (2025)"),
+        ("opening_bracket", "A/RES/79/259[B]"),
+        ("closing_bracket", "A/RES/79/259[B]"),
+        ("hyphen", "A/RES/ES-10/27"),
+        ("period", "A/HRC/RES/27/R.1"),
+        ("space", "S/RES/2801 (2025)"),
+    ]
+    
+    for separator_name, symbol in test_cases:
+        # Simulate what happens when a symbol is used in a URL path
+        encoded = quote(symbol, safe='')  # Encode everything (strict URL encoding)
+        decoded = unquote(encoded)
+        assert decoded == symbol, \
+            f"{separator_name} test failed:\n" \
+            f"  Original: {symbol}\n" \
+            f"  Encoded:  {encoded}\n" \
+            f"  Decoded:  {decoded}"
